@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15231f"><title>NIVA Fung Bar Training</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#101a17;--panel:#1b2924;--panel2:#24352e;--gold:#d6b36a;--ink:#f6f2e8;--muted:#b9c2bb;--line:#3a4b43;--red:#e28d82;--green:#9fc7a6}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#101a17,#1a2822);color:var(--ink);font:16px system-ui,Arial,sans-serif}
+header{padding:22px 18px 14px;text-align:center;border-bottom:1px solid var(--line)}header .brand{font:700 28px Georgia,serif;letter-spacing:5px;color:var(--gold)}header p{margin:5px 0 0;color:var(--muted);font-size:12px;letter-spacing:1.5px}
+main{max-width:980px;margin:24px auto;padding:0 15px 40px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 8px 30px #0002}
+h1,h2,h3{margin:0 0 12px}h1{font-size:24px}h2{font-size:19px;color:var(--gold)}h3{font-size:16px}
+small,.muted{color:var(--muted)}label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);background:#101a17;color:var(--ink);font:inherit}
+textarea{min-height:86px;resize:vertical}button{border:0;border-radius:10px;background:var(--gold);color:#1b211b;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}button.danger{background:#713d38;color:white}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.hidden{display:none!important}.pill{display:inline-block;border:1px solid var(--line);border-radius:30px;padding:5px 10px;color:var(--gold);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.item{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}.item p{color:var(--muted);font-size:13px;margin:5px 0}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}.question{padding:15px 0;border-bottom:1px solid var(--line)}.question:last-child{border:0}.question strong{display:block;margin-bottom:8px}.stat{font-size:25px;color:var(--gold);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--gold)}
+.notice{background:#2c3326;border-left:3px solid var(--gold);padding:12px;border-radius:8px;color:#e7e1d0;font-size:13px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#26382f;padding:12px 18px;border-radius:10px;display:none;z-index:9}
+@media(max-width:560px){main{margin:12px auto}header{padding-top:18px}.card{padding:16px}}
+</style></head>
+<body>
+<header><div class="brand">NIVA</div><p>FUNG BAR · TRAINING & EXAMINATION</p></header>
+<main>
+<section id="setup" class="card">
+<h1>Connect your training app</h1>
+<p class="muted">Enter your Supabase project details once on this device. This connects staff accounts and shared examination records.</p>
+<label>Supabase Project URL</label><input id="sbUrl" placeholder="https://your-project.supabase.co">
+<label>Supabase anon / publishable key</label><textarea id="sbKey" placeholder="Paste the public anon/publishable key"></textarea>
+<div class="notice">Use only the public anon/publishable key here. Never paste your Supabase service-role key or database password.</div>
+<br><button onclick="connect()">Connect</button>
+</section>
+
+<section id="login" class="card hidden">
+<h1>Staff & Manager Login</h1><p class="muted">Staff: use your username. Manager: use your registered email.</p>
+<label>Username or manager email</label><input id="email" autocomplete="username" placeholder="Your username">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<div class="row" style="margin-top:15px"><button onclick="login()">Login</button><button class="secondary" onclick="showRegister()">Staff registration</button><button class="secondary" onclick="showSetup()">Connection settings</button></div>
+<p class="muted" id="loginMsg"></p>
+</section>
+
+<section id="register" class="card hidden">
+<h1>Staff Registration</h1><p class="muted">Register with your own name and username. Your manager must approve your account before you can log in.</p>
+<label>Full name</label><input id="regName" autocomplete="name" placeholder="Your full name">
+<label>Username</label><input id="regUsername" autocomplete="username" placeholder="Choose a unique username">
+<label>Position</label><select id="regRole"><option value="barman">Barman</option><option value="waiter">Waiter</option></select>
+<label>Password</label><input id="regPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+<label>Confirm password</label><input id="regPassword2" type="password" autocomplete="new-password" placeholder="Re-enter password">
+<div class="notice">Use a username you can remember. This registration method does not send password-reset emails. Contact your manager if you forget your password.</div>
+<div class="row" style="margin-top:15px"><button onclick="registerStaff()">Submit registration</button><button class="secondary" onclick="showLogin()">Back to login</button></div>
+<p class="muted" id="registerMsg"></p>
+</section>
+
+<section id="staff" class="hidden">
+<div class="card row"><div><small>WELCOME</small><h1 id="staffName">Staff</h1><span class="pill" id="staffRole">STAFF</span></div><button class="secondary" onclick="logout()">Log out</button></div>
+<div class="grid">
+<div class="item"><h3>Study the Menu</h3><p>Review all cocktail and mocktail names.</p><button class="secondary" onclick="showMenu()">Open menu</button></div>
+<div class="item"><h3>Practice Examination</h3><p>Start a practice attempt at any time.</p><button onclick="startExam('practice')">Start practice</button></div>
+<div class="item"><h3>Assigned Examination</h3><p>Complete an examination assigned by your manager.</p><button onclick="loadAssigned()">View assignments</button></div>
+<div class="item"><h3>My Results</h3><p>See your submitted examination history.</p><button class="secondary" onclick="myResults()">View results</button></div>
+</div>
+<div id="staffContent"></div>
+</section>
+
+<section id="admin" class="hidden">
+<div class="card row"><div><small>ADMIN DASHBOARD</small><h1>Fung Bar Training</h1><span class="pill">ADMIN</span></div><button class="secondary" onclick="logout()">Log out</button></div>
+<div class="grid">
+<div class="item"><p>Registered staff</p><div class="stat" id="staffCount">—</div></div>
+<div class="item"><p>Exam attempts</p><div class="stat" id="attemptCount">—</div></div>
+<div class="item"><p>Submitted</p><div class="stat" id="submittedCount">—</div></div>
+</div>
+<div class="card"><h2>Assign an examination</h2>
+<label>Staff username</label><input id="assignEmail" placeholder="staff username">
+<label>Examination</label><select id="assignType"><option value="barman">Barman full-menu examination</option><option value="waiter">Waiter full-menu examination</option></select>
+<label>Due date (optional)</label><input id="dueDate" type="date">
+<button style="margin-top:12px" onclick="assignExam()">Assign exam</button>
+</div>
+<div class="card"><div class="row"><h2>Live examination activity</h2><button class="secondary" onclick="refreshAdmin()">Refresh</button></div>
+<div style="overflow:auto"><table><thead><tr><th>Staff</th><th>Role</th><th>Exam</th><th>Status</th><th>Started</th><th>Submitted</th><th>Score</th></tr></thead><tbody id="activityRows"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></div>
+<div class="card"><div class="row"><h2>Staff registrations awaiting approval</h2><button class="secondary" onclick="loadPending()">Refresh approvals</button></div><div id="pendingRows" class="muted">Loading registrations…</div></div>
+</section>
+</main><div id="toast"></div>
+<script>
+const DRINKS=[
+["Signature Cocktails",["Apricot Honey Sour","Passionfruit Collins","Dark Pineapple","Pandan Colada","Blood Orange & Yuzu Spritz"]],
+["All-Day Cocktails",["Lychee Gin Fizz","Elderflower Daiquiri","Beetroot Spritz","Garden Melon Spritz","Orange Pine Highball","Spicy Pineapple Fizz","Banana Boulevardier","Smoked Pineapple Scotch","Golden Monsoon","Taro Sour","Watermelon Cooler","Turmeric Coconut Sour","Avocado Sour"]],
+["Classic Cocktails",["Piña Colada","Classic Mojito","Aperol Spritz","Classic Margarita","Mai Tai","Caipirinha","Negroni","Long Island Iced Tea","Cosmopolitan","Tequila Sunrise"]],
+["Non-Alcoholic Mocktails",["Honeydew Basil Spritz","Mango Ginger Colada","Pandan Coconut Cooler","White Peach Fizz","Green Apple Mint Cooler","Pink Guava Refresher"]]
+];
+let sb=null,user=null,profile=null,currentAttempt=null,questions=[];
+const $=id=>document.getElementById(id);
+function toast(s){$("toast").textContent=s;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",3000)}
+function hideAll(){["setup","login","register","staff","admin"].forEach(x=>$(x).classList.add("hidden"))}
+function showLogin(){hideAll();$("login").classList.remove("hidden")}
+function showRegister(){if(!sb){toast("Connect the app first.");return}hideAll();$("register").classList.remove("hidden")}
+function showSetup(){hideAll();$("setup").classList.remove("hidden")}
+function connect(){
+ const url=$("sbUrl").value.trim(),key=$("sbKey").value.trim();
+ if(!url||!key)return toast("Enter the project URL and public key.");
+ localStorage.setItem("niva_sb_url",url);localStorage.setItem("niva_sb_key",key);
+ sb=window.supabase.createClient(url,key);$("setup").classList.add("hidden");$("login").classList.remove("hidden");toast("Connected. Please log in.");
+}
+function init(){let u=localStorage.getItem("niva_sb_url"),k=localStorage.getItem("niva_sb_key");if(u&&k){$("sbUrl").value=u;$("sbKey").value=k;sb=window.supabase.createClient(u,k);$("setup").classList.add("hidden");$("login").classList.remove("hidden")}else showSetup()}
+function authEmailForUsername(value){
+ const v=value.trim().toLowerCase();
+ return v.includes("@")?v:(v+"@niva-staff.invalid");
+}
+async function registerStaff(){
+ if(!sb)return toast("Connect the app first.");
+ const fullName=$("regName").value.trim(),username=$("regUsername").value.trim().toLowerCase(),role=$("regRole").value,pw=$("regPassword").value,pw2=$("regPassword2").value;
+ if(!fullName||!username||!pw)return $("registerMsg").textContent="Complete all fields.";
+ if(!/^[a-z0-9._-]{3,24}$/.test(username))return $("registerMsg").textContent="Username must be 3–24 characters using letters, numbers, dots, underscores or hyphens.";
+ if(pw.length<8)return $("registerMsg").textContent="Password must be at least 8 characters.";
+ if(pw!==pw2)return $("registerMsg").textContent="Passwords do not match.";
+ $("registerMsg").textContent="Submitting registration…";
+ const {data,error}=await sb.auth.signUp({email:authEmailForUsername(username),password:pw,options:{data:{full_name:fullName,username,role}}});
+ if(error){$("registerMsg").textContent=error.message;return}
+ $("registerMsg").textContent="Registration submitted. Please wait for manager approval before logging in.";
+ ["regName","regUsername","regPassword","regPassword2"].forEach(id=>$(id).value="");
+}
+async function login(){
+ if(!sb)return toast("Connect the app first.");
+ $("loginMsg").textContent="Signing in…";
+ const loginName=$("email").value.trim();
+ const {data,error}=await sb.auth.signInWithPassword({email:authEmailForUsername(loginName),password:$("password").value});
+ if(error){$("loginMsg").textContent=error.message;return}
+ user=data.user;
+ const {data:p,error:e}=await sb.from("profiles").select("*").eq("id",user.id).single();
+ if(e||!p){$("loginMsg").textContent="Your profile is not configured. Ask the manager.";await sb.auth.signOut();return}
+ profile=p;
+ if(p.status==="pending"){ $("loginMsg").textContent="Your registration is awaiting manager approval. Please try again later."; await sb.auth.signOut(); user=null; profile=null; return; }
+ if(p.status==="rejected"){ $("loginMsg").textContent="Your registration was not approved. Please contact the manager."; await sb.auth.signOut(); user=null; profile=null; return; }
+ hideAll();
+ if(p.role==="admin"){$("admin").classList.remove("hidden");await refreshAdmin();await loadPending();startRealtime()}
+ else{$("staff").classList.remove("hidden");$("staffName").textContent=p.full_name||user.email;$("staffRole").textContent=(p.role||"staff").toUpperCase()}
+}
+async function logout(){if(sb)await sb.auth.signOut();user=null;profile=null;currentAttempt=null;hideAll();$("login").classList.remove("hidden")}
+function showMenu(){let h='<div class="card"><h2>Complete Fung Bar Menu</h2>';DRINKS.forEach(([g,ds])=>{h+=`<h3>${g}</h3><div class="grid">`;ds.forEach(n=>h+=`<div class="item">${n}</div>`);h+='</div>'});h+='</div>';$("staffContent").innerHTML=h}
+function buildQuestions(role){
+ let q=[];DRINKS.forEach(([group,drinks])=>drinks.forEach(name=>q.push({group,name,role,prompt:role==="barman"?"Write all ingredients with measurements, preparation method, correct glassware and garnish.":"Write the full menu ingredients / description and correct glassware."})));return q;
+}
+async function startExam(kind,assignedId=null,examRole=null){
+ const type=examRole||profile.role;
+ if(type!=="barman"&&type!=="waiter"){toast("Your profile role must be barman or waiter.");return}
+ questions=buildQuestions(type);
+ const {data,error}=await sb.from("exam_attempts").insert({user_id:user.id,exam_type:type,attempt_type:kind,status:"in_progress",total_questions:questions.length}).select().single();
+ if(error){toast(error.message);return}
+ currentAttempt=data;
+ if(assignedId){await sb.from("assignments").update({status:"started"}).eq("id",assignedId)}
+ renderExam();
+}
+function renderExam(){
+ let h=`<div class="card"><div class="row"><div><h2>${profile.role==="barman"?"Barman":"Waiter"} Full-Menu Examination</h2><p class="muted">${questions.length} drinks · ${currentAttempt.attempt_type==="practice"?"Practice":"Assigned"}</p></div><span class="pill">IN PROGRESS</span></div><div class="notice">Save each answer as you go. Your manager can see that an examination is in progress and the submission time.</div>`;
+ questions.forEach((q,i)=>{h+=`<div class="question"><small>${q.group} · ${i+1} of ${questions.length}</small><strong>${q.name}</strong><label>${q.prompt}</label><textarea id="ans${i}" placeholder="Enter your answer…"></textarea></div>`});
+ h+=`<button onclick="submitExam()" style="margin-top:14px">Submit examination</button></div>`;$("staffContent").innerHTML=h;
+}
+async function submitExam(){
+ if(!confirm("Submit this examination now? You cannot edit it after submission."))return;
+ let payload=questions.map((q,i)=>({attempt_id:currentAttempt.id,user_id:user.id,question_no:i+1,drink_name:q.name,section_name:q.group,answer:$("ans"+i).value.trim()}));
+ const {error}=await sb.from("exam_answers").insert(payload);if(error){toast(error.message);return}
+ const {error:e}=await sb.from("exam_attempts").update({status:"submitted",submitted_at:new Date().toISOString()}).eq("id",currentAttempt.id);
+ if(e){toast(e.message);return}
+ currentAttempt=null;$("staffContent").innerHTML='<div class="card"><h2>Examination submitted</h2><p>Your answers have been sent to the manager for review.</p></div>';toast("Submitted successfully.");
+}
+async function loadAssigned(){
+ const {data,error}=await sb.from("assignments").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){toast(error.message);return}
+ let h='<div class="card"><h2>Assigned examinations</h2>';
+ if(!data.length)h+='<p class="muted">No assigned examinations yet.</p>';
+ data.forEach(a=>{h+=`<div class="item" style="margin:8px 0"><b>${a.exam_type.toUpperCase()} FULL-MENU EXAM</b><p>Status: ${a.status} · Due: ${a.due_date||"No due date"}</p><button ${a.status==="completed"?"disabled":""} onclick="startExam('assigned','${a.id}','${a.exam_type}')">Start exam</button></div>`});
+ h+='</div>';$("staffContent").innerHTML=h;
+}
+async function myResults(){
+ const {data,error}=await sb.from("exam_attempts").select("*").eq("user_id",user.id).order("created_at",{ascending:false});
+ if(error){toast(error.message);return}
+ let h='<div class="card"><h2>My examination history</h2><table><tr><th>Exam</th><th>Type</th><th>Status</th><th>Started</th><th>Score</th></tr>';
+ data.forEach(a=>h+=`<tr><td>${a.exam_type}</td><td>${a.attempt_type}</td><td>${a.status}</td><td>${new Date(a.created_at).toLocaleString()}</td><td>${a.score??"Pending review"}</td></tr>`);
+ h+='</table></div>';$("staffContent").innerHTML=h;
+}
+async function loadPending(){
+ const {data,error}=await sb.from("profiles").select("id,full_name,username,role,created_at,status").eq("status","pending").order("created_at",{ascending:true});
+ if(error){$("pendingRows").textContent=error.message;return}
+ if(!data.length){$("pendingRows").textContent="No pending registrations.";return}
+ $("pendingRows").innerHTML=data.map(p=>`<div class="item" style="margin:8px 0"><b>${escapeHtml(p.full_name)}</b><p>Username: ${escapeHtml(p.username||"—")} · Position: ${escapeHtml(p.role)}</p><p>Registered: ${new Date(p.created_at).toLocaleString()}</p><div class="row"><button onclick="approveStaff('${p.id}')">Approve</button><button class="danger" onclick="rejectStaff('${p.id}')">Reject</button></div></div>`).join("");
+}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function approveStaff(id){const {error}=await sb.from("profiles").update({status:"approved"}).eq("id",id);if(error){toast(error.message);return}toast("Staff account approved.");loadPending();refreshAdmin()}
+async function rejectStaff(id){if(!confirm("Reject this staff registration?"))return;const {error}=await sb.from("profiles").update({status:"rejected"}).eq("id",id);if(error){toast(error.message);return}toast("Registration rejected.");loadPending()}
+async function refreshAdmin(){
+ const [p,a]=await Promise.all([sb.from("profiles").select("id,role"),sb.from("exam_attempts").select("*").order("created_at",{ascending:false}).limit(100)]);
+ if(p.error||a.error){toast((p.error||a.error).message);return}
+ $("staffCount").textContent=p.data.filter(x=>x.role!=="admin").length;
+ $("attemptCount").textContent=a.data.length;
+ $("submittedCount").textContent=a.data.filter(x=>x.status==="submitted").length;
+ const ids=[...new Set(a.data.map(x=>x.user_id))];
+ let profs=[];if(ids.length){const r=await sb.from("profiles").select("id,full_name,role").in("id",ids);profs=r.data||[]}
+ $("activityRows").innerHTML=a.data.map(x=>{let p=profs.find(z=>z.id===x.user_id)||{};return `<tr><td>${p.full_name||"Staff"}</td><td>${p.role||"—"}</td><td>${x.exam_type}</td><td>${x.status}</td><td>${new Date(x.created_at).toLocaleString()}</td><td>${x.submitted_at?new Date(x.submitted_at).toLocaleString():"—"}</td><td>${x.score??"Pending"}</td></tr>`}).join("")||'<tr><td colspan="7">No examination activity yet.</td></tr>';
+}
+function startRealtime(){if(!sb)return;sb.channel("admin-activity").on("postgres_changes",{event:"*",schema:"public",table:"exam_attempts"},()=>refreshAdmin()).subscribe()}
+async function assignExam(){
+ const username=$("assignEmail").value.trim().toLowerCase(),type=$("assignType").value,due=$("dueDate").value||null;
+ if(!username)return toast("Enter staff username.");
+ const {data:p,error}=await sb.from("profiles").select("id").eq("username",username).eq("status","approved").single();
+ if(error||!p)return toast("Approved staff username not found.");
+ const {error:e}=await sb.from("assignments").insert({user_id:p.id,exam_type:type,due_date:due,status:"assigned",assigned_by:user.id});
+ if(e)return toast(e.message);toast("Examination assigned.");$("assignEmail").value="";refreshAdmin();
+}
+function openGuide(){alert("In Supabase: create staff users in Authentication → Users. Then add a row in public.profiles using the same Auth user ID, email, full name and role (barman or waiter). Set your own role to admin. See README and schema.sql included with this app.")}
+init();
+</script></body></html>
